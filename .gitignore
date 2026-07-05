@@ -1,0 +1,11 @@
+# 機密設定
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# 執行期產生/下載的資料（可重新產生，不進版控）
+data/
+web/data.json
