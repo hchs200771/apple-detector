@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>蘋果偵測器 🍎 便宜物件查詢</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1a1d21; --muted: #6b7280;
+    --line: #e5e7eb; --accent: #d6403a; --accent-soft: #fdecec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    font-size: 15px; line-height: 1.55;
+  }
+  header {
+    background: var(--card); border-bottom: 1px solid var(--line);
+    padding: 14px 20px; display: flex; align-items: baseline; gap: 12px;
+    flex-wrap: wrap;
+  }
+  header h1 { font-size: 19px; margin: 0; }
+  header .meta { color: var(--muted); font-size: 13px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 16px 20px 60px; }
+
+  /* 控制列：縣市 + 折扣門檻下拉 */
+  .controls {
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+    margin-bottom: 12px;
+  }
+  .controls label { font-size: 14px; color: var(--muted); }
+  .controls select {
+    font-size: 15px; padding: 7px 10px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--card); min-width: 130px;
+  }
+  .controls .count { margin-left: auto; color: var(--muted); font-size: 13px; }
+
+  /* 型態頁籤 */
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tab {
+    border: 1px solid var(--line); background: var(--card); cursor: pointer;
+    padding: 6px 14px; border-radius: 999px; font-size: 14px; color: var(--ink);
+  }
+  .tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tab .n { color: var(--muted); font-size: 12px; margin-left: 4px; }
+  .tab.active .n { color: #cbd5e1; }
+
+  /* 物件卡片 */
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 10px;
+  }
+  .row1 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .disc { font-size: 20px; font-weight: 700; color: var(--accent); min-width: 74px; }
+  .disc.small { color: #b45309; }
+  .badge {
+    font-size: 12px; padding: 2px 9px; border-radius: 999px; font-weight: 600;
+    background: #eef2ff; color: #3730a3;
+  }
+  .badge.type-公寓 { background: #fef3c7; color: #92400e; }
+  .badge.type-透天厝, .badge.type-別墅 { background: #dcfce7; color: #166534; }
+  .badge.type-華廈 { background: #e0f2fe; color: #075985; }
+  .badge.type-套房 { background: #fce7f3; color: #9d174d; }
+  .badge.cut { background: var(--accent-soft); color: var(--accent); }
+  .badge.status { background: #f3f4f6; color: var(--muted); font-weight: 400; }
+  .score { font-size: 13px; color: var(--muted); }
+  .title a { color: var(--ink); text-decoration: none; font-weight: 600; }
+  .title a:hover { text-decoration: underline; }
+  .facts { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .basis { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .basis b { color: var(--ink); }
+  .empty {
+    text-align: center; color: var(--muted); padding: 48px 0;
+    background: var(--card); border: 1px dashed var(--line); border-radius: 12px;
+  }
+
+  /* 收合式成交明細 */
+  details.comps { margin-top: 8px; }
+  details.comps summary {
+    cursor: pointer; font-size: 13px; color: #2563eb; user-select: none;
+    list-style: none;
+  }
+  details.comps summary::before { content: "▸ "; }
+  details.comps[open] summary::before { content: "▾ "; }
+  details.comps summary::-webkit-details-marker { display: none; }
+  .comps-table-wrap { overflow-x: auto; margin-top: 6px; }
+  .comps table {
+    border-collapse: collapse; font-size: 13px; white-space: nowrap;
+  }
+  .comps th, .comps td {
+    padding: 4px 10px; text-align: left; border-bottom: 1px solid var(--line);
+  }
+  .comps th { color: var(--muted); font-weight: 500; }
+  .comps .src {
+    display: inline-block; margin-left: 12px; font-size: 13px;
+  }
+  footer { color: var(--muted); font-size: 12px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🍎 蘋果偵測器</h1>
+  <span class="meta">最近一天的新刊登＋降價偵測，只列同社區/同巷弄地段級比對</span>
+  <span class="meta" id="generated"></span>
+</header>
+
+<div class="wrap">
+  <div class="controls">
+    <label>縣市
+      <select id="citySel"><option value="">全部縣市</option></select>
+    </label>
+    <label>折扣
+      <select id="discSel">
+        <option value="0.10" selected>低於實登 10% 以上</option>
+        <option value="0.15">低於實登 15% 以上</option>
+        <option value="0.20">低於實登 20% 以上</option>
+        <option value="0.30">低於實登 30% 以上</option>
+        <option value="">全部（含未達門檻）</option>
+      </select>
+    </label>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <div id="list"></div>
+
+  <footer>
+    只顯示「同社區／同門牌／同巷弄」地段級基準的物件——區級行情把不同
+    地段混在一起比，折扣數字沒有參考價值，已連同疑似資料異常的一併過濾。
+    折扣與信心分數的算法見專案 README。命中只代表值得點開看，不代表可以
+    出價——低於行情常常有原因。
+  </footer>
+</div>
+
+<script>
+const TYPE_ORDER = ["電梯大樓", "華廈", "公寓", "透天厝", "別墅", "套房"];
+// 區級粗基準、疑資料異常、描述含風險詞的資料在產生 data.json 時就被過濾，
+// 這裡只會看到地段級（同社區/同門牌/同巷弄）基準的物件
+const STATUS_LABEL = { "hit": "符合通知門檻", "miss": "" };
+let DATA = [], city = "", minDisc = 0.10, curTab = "全部";
+
+async function boot() {
+  const res = await fetch("data.json", { cache: "no-store" });
+  const j = await res.json();
+  document.getElementById("generated").textContent = "資料時間：" + j.generated_at;
+  // 只留有算出折扣的（查無參考價/非住宅的沒東西可看）
+  DATA = j.listings.filter(x => x.discount !== null && x.discount !== undefined);
+  DATA.sort((a, b) => b.discount - a.discount);
+
+  const cities = [...new Set(DATA.map(x => x.city))].sort();
+  const sel = document.getElementById("citySel");
+  for (const c of cities) {
+    const o = document.createElement("option");
+    o.value = o.textContent = c;
+    sel.appendChild(o);
+  }
+  sel.onchange = () => { city = sel.value; render(); };
+  document.getElementById("discSel").onchange = e => {
+    minDisc = e.target.value === "" ? -Infinity : parseFloat(e.target.value);
+    render();
+  };
+  render();
+}
+
+function filtered(ignoreTab) {
+  return DATA.filter(x =>
+    (!city || x.city === city) &&
+    x.discount >= minDisc &&
+    (ignoreTab || curTab === "全部" || x.shape === curTab));
+}
+
+function render() {
+  // 頁籤（筆數跟著縣市/折扣選擇變，跟頁籤自身無關）
+  const base = filtered(true);
+  const counts = {};
+  for (const x of base) counts[x.shape] = (counts[x.shape] || 0) + 1;
+  const tabs = ["全部", ...TYPE_ORDER.filter(t => counts[t])];
+  if (!tabs.includes(curTab)) curTab = "全部";
+  document.getElementById("tabs").innerHTML = tabs.map(t => {
+    const n = t === "全部" ? base.length : counts[t];
+    return `<button class="tab ${t === curTab ? "active" : ""}" data-t="${t}">
+              ${t}<span class="n">${n}</span></button>`;
+  }).join("");
+  for (const b of document.querySelectorAll(".tab"))
+    b.onclick = () => { curTab = b.dataset.t; render(); };
+
+  const rows = filtered(false);
+  document.getElementById("count").textContent = `共 ${rows.length} 筆`;
+  const list = document.getElementById("list");
+  if (!rows.length) {
+    list.innerHTML = `<div class="empty">這個條件下沒有物件。<br>
+      換個縣市或把折扣門檻調低試試。</div>`;
+    return;
+  }
+  list.innerHTML = rows.map(cardHTML).join("");
+}
+
+function cardHTML(x) {
+  const pct = (x.discount * 100).toFixed(0);
+  const discCls = x.discount >= 0.10 ? "" : "small";
+  const cut = x.price_cut_from
+    ? `<span class="badge cut">🔻降價 ${Math.round(x.price_cut_from)}→${Math.round(x.total_price)}萬</span>` : "";
+  const status = STATUS_LABEL[x.status]
+    ? `<span class="badge status">${STATUS_LABEL[x.status]}</span>` : "";
+  const score = x.confidence === null ? ""
+    : x.overall != null
+      ? `<span class="score">信心 ${x.overall}/100（基準 ${x.confidence}）</span>`
+      : `<span class="score">基準信心 ${x.confidence}/100</span>`;
+  return `<div class="card">
+    <div class="row1">
+      <span class="disc ${discCls}">-${pct}%</span>
+      <span class="badge type-${x.shape}">${x.shape}</span>
+      ${cut}${status}${score}
+    </div>
+    <div class="title"><a href="${x.url}" target="_blank" rel="noopener">${x.title}</a></div>
+    <div class="facts">${x.city}${x.section}${x.community ? "｜" + x.community : ""}
+      ｜${x.room || "-"}｜${x.floor || "-"}｜屋齡${Math.round(x.age)}年
+      ｜總價 ${Math.round(x.total_price).toLocaleString()} 萬｜${x.area_ping} 坪</div>
+    <div class="basis">單價 <b>${x.unit_price}</b> 萬/坪 vs 實登參考
+      <b>${x.ref_unit}</b> 萬/坪（${x.basis}）</div>
+    ${compsHTML(x)}
+  </div>`;
+}
+
+function compsHTML(x) {
+  if (!x.comps || !x.comps.length) return "";
+  const cols = Object.keys(x.comps[0]);
+  const head = cols.map(c => `<th>${c}</th>`).join("");
+  const body = x.comps.map(r =>
+    `<tr>${cols.map(c => `<td>${r[c] ?? ""}</td>`).join("")}</tr>`).join("");
+  const src = x.basis_url
+    ? `<a class="src" href="${x.basis_url}" target="_blank" rel="noopener">查看 591 原始資料 ↗</a>` : "";
+  return `<details class="comps">
+    <summary>依據的實登成交（${x.comps.length} 筆）</summary>
+    <div class="comps-table-wrap">
+      <table><tr>${head}</tr>${body}</table>
+    </div>${src}
+  </details>`;
+}
+boot();
+</script>
+</body>
+</html>

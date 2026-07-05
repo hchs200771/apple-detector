@@ -1,0 +1,43 @@
+# 監控設定
+# 分層門檻：先看有沒有低於 3 成的，沒有才通知備用門檻以上的。
+# 比對基準一律只用 2024/9 央行信用管制後的成交（管制前是跟房市高點比，
+# 直接排除；管制後樣本不夠該基準就作廢），所以門檻不分基準新舊。
+discount_threshold: 0.30           # 主門檻
+discount_threshold_fallback: 0.10  # 主門檻沒命中時的備用門檻
+publish_day: 1                # 只看刊登 N 天內的物件（591 的 publish_day 篩選）
+max_listings_per_region: 600  # 每區每次最多抓幾筆（新刊登與更新掃描共用；
+                              # 配每天跑一次（24小時）的節奏，一天累積的
+                              # 新刊登+更新量比原本 8-12 小時多，太淺會漏）
+
+# 通知管道：email（GAS webhook，設定在 .env）或 telegram
+notify_channel: email
+
+# 591 售屋搜尋條件（2026-07 驗證的 regionid：4=新竹縣市(合併) 6=桃園市 7=苗栗縣）
+regions:
+  - regionid: 4
+    name: 新竹縣市
+  - regionid: 6
+    name: 桃園市
+  - regionid: 7
+    name: 苗栗縣
+
+# 標題含這些關鍵字直接跳過（地上權、工業宅等假便宜大宗）
+exclude_keywords: [地上權, 工業, 廠辦, 廠房, 使用權]
+
+# 通知前 review：命中物件再抓詳情頁全文，出現這些關鍵字就擋下只記 log
+# （「非凶宅」「無海砂」等否定寫法不算）
+detail_review_keywords: [凶宅, 事故屋, 海砂, 輻射, 地上權]
+
+# 實價登錄參考價來源：official_csv（內政部開放資料）
+price_provider: official_csv
+lvr_data_dir: data/lvr
+lvr_seasons: 12               # 載入最近幾季（含當季進行中資料）；要夠深，同路段/同門牌才有樣本
+lvr_max_age_days: 10          # 當季資料超過 N 天自動重新下載（實價登錄每月 1/11/21 日更新）
+
+# 比對參數：同門牌 → 同路段 → 同區同型態屋齡±N年 → 同型態 → 不分型態
+comp:
+  age_tolerance: 5            # 屋齡容忍範圍（年）
+  recent_n: 6                 # 取最近幾筆成交
+  min_samples: 3              # 低於這個樣本數就放寬條件（先放寬屋齡、再放寬型態）
+  require_community_basis: true  # true = 只有「同門牌/同路段」基準的命中才通知；
+                                 # 區級以上的比對誤判太多（新舊案混在一起），只印 log 不寄信
