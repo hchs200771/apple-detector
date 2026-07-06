@@ -84,14 +84,14 @@ refreshtime 排序把「動過的物件」推到面前
 | 去重/狀態 | `src/storage.py` | SQLite 記已通知 ID、物件價格（降價偵測）、每日城市統計、失敗計數 |
 | 主程式 | `src/main.py` | 單次執行，搭配 cron；新刊登＋降價兩條掃描 |
 | 資料下載 | `scripts/download_lvr.py` | 自動抓最近幾季（`lvr_seasons`），主程式會保持新鮮 |
-| 網頁版 | `web/index.html` + `web/data.json` | 純靜態查詢頁：縣市/折扣下拉＋型態頁籤，主程式每輪重寫 data.json |
+| 網頁版 | `docs/index.html` + `docs/data.json` | 純靜態查詢頁：縣市/折扣下拉＋型態頁籤，主程式每輪重寫 data.json |
 
 ### 網頁版
 
-`web/index.html` 是純前端（無後端），讀同目錄的 `data.json` 做篩選：
+`docs/index.html` 是純前端（無後端），讀同目錄的 `data.json` 做篩選：
 
 - **資料來源**：主程式每輪把「這輪評估過的每一筆」（含未達門檻的 miss，
-  這樣前端才能用任意折扣門檻篩）寫進 `web/data.json`（`_write_web_data`，
+  這樣前端才能用任意折扣門檻篩）寫進 `docs/data.json`（`_write_web_data`，
   依 house_id 去重）。每天跑一次時這份就是「過去一天」的快照。
 - **操作**：縣市下拉（新竹市/新竹縣分開）＋ 折扣下拉（10%/15%/20%/30%/
   全部）＋ 建物型態頁籤（電梯大樓/華廈/公寓/透天厝/別墅/套房，附筆數，
@@ -99,7 +99,7 @@ refreshtime 排序把「動過的物件」推到面前
   信心分數、比對基準、狀態（疑資料異常/僅區級粗基準等會標出來）。
 - **本地看**：`python3 -m http.server 8791 -d web` 後開 `localhost:8791`
   （直接開檔案不行，fetch data.json 會被瀏覽器擋）。要給別人用就把
-  `web/` 兩個檔案丟上任何靜態空間（GitHub Pages 等），但注意 data.json
+  `docs/` 兩個檔案丟上任何靜態空間（GitHub Pages 等），但注意 data.json
   內容會公開。
 
 ## 安裝

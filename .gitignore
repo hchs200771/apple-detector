@@ -8,4 +8,4 @@ __pycache__/
 
 # 執行期產生/下載的資料（可重新產生，不進版控）
 data/
-web/data.json
+# docs/data.json 要進版控：GitHub Pages 從 /docs 供檔，網頁靠它顯示資料

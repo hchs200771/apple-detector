@@ -39,7 +39,7 @@ def _match_listing(cfg, crawler, provider, community, lst):
     """比對單一物件，新刊登掃描與降價掃描共用。回傳 (狀態, Match|None, 記錄)：
     狀態為 excluded / no_ref（查無參考價）/ miss（未達門檻）/ suspect
     （資料異常）/ low-conf（只有區級粗基準）/ flagged（描述含風險詞）/ hit。
-    記錄是給 web/data.json 用的 dict——連 miss 也帶折扣數字，網頁端才能用
+    記錄是給 docs/data.json 用的 dict——連 miss 也帶折扣數字，網頁端才能用
     「低於 X%」自由篩選，不受通知門檻限制。"""
     rec = {
         "house_id": lst.house_id, "city": lst.region_name,
@@ -194,7 +194,7 @@ def _match_listing(cfg, crawler, provider, community, lst):
                 fill_ref(ref2, lst.unit_price)
 
     # CSV 地段級基準補上 591 街道實價頁連結（社區基準本來就有社區頁連結），
-    # 通知信與 web/data.json 都吃 ref.basis_url
+    # 通知信與 docs/data.json 都吃 ref.basis_url
     if not used_community and ref.confident and not ref.basis_url:
         ref.basis_url = community.street_url(
             lst.region_name, lst.section, addr_used)
@@ -231,7 +231,7 @@ def process_region(cfg, crawler, provider, community, seen, region,
     """掃新刊登物件。回傳 (掃描數, 略過數, 達備用門檻的 Match 清單,
     依實際縣市分的新刊登數——591 regionid 4 把新竹市/新竹縣合併查，
     這裡用 lst.region_name 拆回來給日報用)。results 給的話收集每筆的
-    評估記錄（含 miss），供 web/data.json。"""
+    評估記錄（含 miss），供 docs/data.json。"""
     listings = crawler.fetch_newest(
         region["regionid"], cfg["max_listings_per_region"], cfg.get("publish_day", 1))
     scanned = skipped = 0
@@ -292,7 +292,7 @@ def _bump_city(stats: dict, city: str, key: str, n: int = 1):
 
 
 def _write_web_data(cfg, results: list):
-    """把這輪所有評估記錄寫成 web/data.json，供 web/index.html 純前端篩選。
+    """把這輪所有評估記錄寫成 docs/data.json，供 docs/index.html 純前端篩選。
     每天跑一次時這份就是「過去一天的新刊登＋降價偵測」快照。"""
     # 只放「同社區/同門牌/同巷弄」地段級基準的資料——區級粗基準把不同地段
     # 混在一起比（新舊案、市中心和郊區），折扣數字沒有參考價值；疑資料異常
@@ -303,7 +303,7 @@ def _write_web_data(cfg, results: list):
     # 同一物件可能同輪出現兩次（591 分頁偶爾重複、或新刊登+降價掃描都掃到），
     # 留後者（降價掃描帶 price_cut_from）
     dedup = {r["house_id"]: r for r in results}
-    out = cfg["root"] / "web" / "data.json"
+    out = cfg["root"] / "docs" / "data.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({
         "generated_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
